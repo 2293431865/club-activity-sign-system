@@ -1,0 +1,8 @@
+target/
+*.war
+.idea/
+.smarttomcat/
+*.iml
+*.log
+Thumbs.db
+.DS_Store

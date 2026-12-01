@@ -4,38 +4,68 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>com.example</groupId>
-    <artifactId>she-tuan-bao-ming</artifactId>
+    <groupId>com.club</groupId>
+    <artifactId>club-sign</artifactId>
     <version>1.0.0</version>
     <packaging>war</packaging>
     <name>校园社团活动报名与签到系统</name>
 
+    <!--
+        技术基线（JavaEE8）：
+        - Servlet API 4.0.1（javax.*），对应 Tomcat 9；禁止使用 jakarta.* / Tomcat 10+
+        - JDK 编译目标 11（可在 JDK 8/11/17/21 上运行，Tomcat 9 兼容）
+        - MySQL 8.0 驱动
+    -->
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <maven.compiler.release>17</maven.compiler.release>
+        <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+        <maven.compiler.release>11</maven.compiler.release>
     </properties>
 
+    <dependencies>
+        <!-- JavaEE8 Servlet API：javax.servlet.*，scope=provided 表示由 Tomcat 9 容器提供，不打入 WAR -->
+        <dependency>
+            <groupId>javax.servlet</groupId>
+            <artifactId>javax.servlet-api</artifactId>
+            <version>4.0.1</version>
+            <scope>provided</scope>
+        </dependency>
+
+        <!-- MySQL 8 驱动：JDBC 连接 MySQL 8.0，随 WAR 打入 WEB-INF/lib -->
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+            <version>8.0.33</version>
+        </dependency>
+
+        <!-- JSON 处理：后端与前端之间传输 JSON 报文 -->
+        <dependency>
+            <groupId>org.json</groupId>
+            <artifactId>json</artifactId>
+            <version>20240303</version>
+        </dependency>
+    </dependencies>
+
     <build>
-        <finalName>she-tuan-bao-ming</finalName>
+        <finalName>club-sign</finalName>
         <plugins>
-            <!-- 纯前端项目没有 web.xml，允许无 web.xml 打包 war -->
+            <!-- 编译插件：指定 JDK 11 字节码 -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.11.0</version>
+                <configuration>
+                    <release>11</release>
+                    <encoding>UTF-8</encoding>
+                </configuration>
+            </plugin>
+            <!-- WAR 打包插件：本项目使用 @WebServlet/@WebFilter 注解，无需 web.xml -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-war-plugin</artifactId>
                 <version>3.4.0</version>
                 <configuration>
                     <failOnMissingWebXml>false</failOnMissingWebXml>
-                </configuration>
-            </plugin>
-            <!-- Maven Tomcat 插件：mvn tomcat7:run 启动，浏览器访问 http://localhost:8080 -->
-            <plugin>
-                <groupId>org.apache.tomcat.maven</groupId>
-                <artifactId>tomcat7-maven-plugin</artifactId>
-                <version>2.2</version>
-                <configuration>
-                    <port>8080</port>
-                    <path>/</path>
-                    <uriEncoding>UTF-8</uriEncoding>
                 </configuration>
             </plugin>
         </plugins>

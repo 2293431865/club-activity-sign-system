@@ -1,6 +1,7 @@
 /* =========================================================================
-   校园社团活动报名与签到系统 —— 本地版
-   数据存 localStorage，无后端、无数据库，双击 index.html 即可运行。
+   校园社团活动报名与签到系统 —— Java Web 版（JavaEE8 / javax.*）
+   前端通过 Servlet API 读写 MySQL 数据库（后端见 src/main/java）。
+   需部署到 Tomcat 9 运行，先执行 sql/club_system.sql 建库。
    ========================================================================= */
 'use strict';
 
@@ -33,14 +34,38 @@ function fmtDate(d) {
 function fmtDay(d) { const dt = new Date(d); const p = n => String(n).padStart(2,'0'); return `${dt.getFullYear()}-${p(dt.getMonth()+1)}-${p(dt.getDate())}`; }
 function isPast(d) { return new Date(d) < new Date(); }
 
+/* ---------- 后端 API ---------- */
+async function api(path, method, body) {
+  const opts = { method: method || 'GET', headers: { 'Content-Type': 'application/json' } };
+  if (body) opts.body = JSON.stringify(body);
+  // 自动携带当前应用上下文路径，兼容部署在 /club-sign 或根上下文
+  const base = window.location.pathname.replace(/\/[^/]*$/, '/');
+  const url = base + path.replace(/^\//, '');
+  const res = await fetch(url, opts);
+  if (res.status === 401) {
+    // 会话过期或未登录：清空前端登录态
+    state.loggedIn = false; state.user = null; state.role = 'student';
+  }
+  return res.json();
+}
+
+/* 查询当前会话状态，恢复登录信息 */
+async function restoreSession() {
+  try {
+    const s = await api('/api/login', 'GET');
+    if (s && s.ok) {
+      state.loggedIn = true;
+      state.role = s.role;
+      state.user = { account: s.account, name: s.name, role: s.role };
+      return true;
+    }
+  } catch (e) { /* 后端未启动时忽略，停留登录页 */ }
+  state.loggedIn = false; state.user = null; state.role = 'student';
+  return false;
+}
+
 /* ---------- 数据存储 ---------- */
 const LS_KEY = 'club_activity_system_v1';
-
-/* 预设账号：学生用学号登录，管理员用管理员账号登录 */
-const ACCOUNTS = [
-  { account: 'student', password: '123456', role: 'student', name: '张小明' },
-  { account: 'admin',   password: 'admin123', role: 'admin', name: '社团管理员' },
-];
 
 let state = {
   loggedIn: false,
@@ -50,31 +75,25 @@ let state = {
   me: { name: '张小明', studentId: '20240001', college: '计算机学院', phone: '13800001111' },
 };
 
-function load() {
+async function load() {
   try {
-    const raw = localStorage.getItem(LS_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      state.activities = parsed.activities || [];
-      state.registrations = parsed.registrations || [];
-      state.checkIns = parsed.checkIns || [];
-      if (parsed.loggedIn) state.loggedIn = true;
-      if (parsed.role) state.role = parsed.role;
-      if (parsed.user) state.user = parsed.user;
-      if (parsed.me) state.me = parsed.me;
-      return;
+    const data = await api('/api/data');
+    if (data && data.ok) {
+      state.activities = data.activities || [];
+      state.registrations = data.registrations || [];
+      state.checkIns = data.checkins || [];
     }
-  } catch (e) { /* 忽略损坏数据，重新播种 */ }
-  seed();
+  } catch (e) {
+    toast('无法连接服务器，请确认后端已启动', 'error');
+  }
 }
-function save() {
-  localStorage.setItem(LS_KEY, JSON.stringify({
-    loggedIn: state.loggedIn, role: state.role, user: state.user,
-    activities: state.activities, registrations: state.registrations,
-    checkIns: state.checkIns, me: state.me,
-  }));
+function save() { /* 数据已由后端 MySQL 持久化，无需本地存储 */ }
+async function resetData() {
+  await load();
+  state.loggedIn = false; state.user = null;
+  render();
+  toast('数据已从数据库重新加载', 'success');
 }
-function resetData() { localStorage.removeItem(LS_KEY); state.loggedIn=false; state.user=null; seed(); state.loggedIn=false; state.user=null; render(); toast('已重置为示例数据', 'success'); }
 
 /* ---------- 示例数据 ---------- */
 function seed() {
@@ -778,29 +797,38 @@ document.addEventListener('keydown', e => {
 });
 
 /* ===================== 登录 / 退出 ===================== */
-function doLogin() {
+async function doLogin() {
   const account = (document.getElementById('login-account') || {}).value.trim();
   const password = (document.getElementById('login-password') || {}).value;
   const errBox = document.getElementById('login-error');
-  const found = ACCOUNTS.find(a => a.account === account && a.password === password);
-  if (!found) {
-    if (errBox) { errBox.style.display = 'block'; errBox.textContent = '账号或密码错误，请重试'; }
+  if (!account || !password) {
+    if (errBox) { errBox.style.display = 'block'; errBox.textContent = '请输入账号和密码'; }
     return;
   }
-  state.loggedIn = true;
-  state.role = found.role;
-  state.user = { account: found.account, name: found.name, role: found.role };
-  if (found.role === 'student') {
-    state.me = { name: '张小明', studentId: '20240001', college: '计算机学院', phone: '13800001111' };
-    location.hash = '';
-  } else {
-    location.hash = '#/admin';
+  try {
+    const result = await api('/api/login', 'POST', { account, password });
+    if (!result || !result.ok) {
+      if (errBox) { errBox.style.display = 'block'; errBox.textContent = (result && result.msg) || '账号或密码错误，请重试'; }
+      return;
+    }
+    state.loggedIn = true;
+    state.role = result.role;
+    state.user = { account: result.account, name: result.name, role: result.role };
+    if (result.role === 'student' && result.me) {
+      state.me = result.me;
+      location.hash = '';
+    } else {
+      location.hash = '#/admin';
+    }
+    await load();
+    render();
+    toast('欢迎，' + result.name, 'success');
+  } catch (e) {
+    if (errBox) { errBox.style.display = 'block'; errBox.textContent = '无法连接服务器，请确认后端已启动'; }
   }
-  save();
-  render();
-  toast('欢迎，' + found.name, 'success');
 }
-function doLogout() {
+async function doLogout() {
+  try { await api('/api/logout', 'POST'); } catch (e) {}
   state.loggedIn = false;
   state.user = null;
   state.role = 'student';
@@ -810,31 +838,38 @@ function doLogout() {
 }
 
 /* ===================== 业务操作 ===================== */
-function submitEnroll(activityId) {
+async function submitEnroll(activityId) {
   const name = (document.getElementById('f-name') || {}).value;
   const sid = (document.getElementById('f-sid') || {}).value;
   const college = (document.getElementById('f-college') || {}).value;
   const phone = (document.getElementById('f-phone') || {}).value;
   if (!name || !sid) { toast('请填写姓名和学号', 'warning'); return; }
-  if (state.registrations.some(r => r.activityId === activityId && r.studentId === sid && r.status !== 'cancelled')) {
-    toast('你已报名该活动，请勿重复报名', 'warning'); return;
-  }
   const a = getActivity(activityId);
-  if (countApproved(activityId) >= a.capacity) { toast('活动名额已满', 'warning'); return; }
-  state.me = { name, studentId: sid, college, phone };
-  state.registrations.push({ id: uid(), activityId, studentName: name, studentId: sid, college, phone, status: 'approved', createdAt: new Date().toISOString() });
-  save(); render(); toast('报名成功！已为你登记', 'success');
+  if (a && countApproved(activityId) >= a.capacity) { toast('活动名额已满', 'warning'); return; }
+  try {
+    const result = await api('/api/register', 'POST', { action: 'enroll', activityId, studentName: name, studentId: sid, college, phone });
+    if (!result || !result.ok) { toast((result && result.msg) || '报名失败', 'warning'); return; }
+    state.me = { name, studentId: sid, college, phone };
+    state.registrations.push({ id: result.id, activityId, studentName: name, studentId: sid, college, phone, status: 'pending', createdAt: new Date().toISOString() });
+    render(); toast('报名成功！已为你登记', 'success');
+  } catch (e) {
+    toast('无法连接服务器，请确认后端已启动', 'error');
+  }
 }
 
-function cancelRegistration(regId) {
+async function cancelRegistration(regId) {
   const r = state.registrations.find(x => x.id === regId);
   if (!r) return;
   if (hasCheckedIn(r.activityId, r.studentId)) { toast('已签到的报名不能取消', 'warning'); return; }
-  r.status = 'cancelled';
-  save(); render(); toast('已取消报名', 'success');
+  try {
+    const result = await api('/api/register', 'POST', { action: 'cancel', id: regId });
+    if (!result || !result.ok) { toast((result && result.msg) || '取消失败', 'warning'); return; }
+    r.status = 'cancelled';
+    render(); toast('已取消报名', 'success');
+  } catch (e) { toast('无法连接服务器，请确认后端已启动', 'error'); }
 }
 
-function saveActivity(editId) {
+async function saveActivity(editId) {
   const name = document.getElementById('a-name').value.trim();
   if (!name) { toast('请填写活动名称', 'warning'); return; }
   const desc = document.getElementById('a-desc').value.trim();
@@ -845,48 +880,75 @@ function saveActivity(editId) {
   const start = toIso(document.getElementById('a-start').value);
   const end = toIso(document.getElementById('a-end').value);
   const deadline = toIso(document.getElementById('a-deadline').value);
+  const payload = { name, description: desc, location: loc, organizer: org, capacity: cap, status, startTime: start, endTime: end, registrationDeadline: deadline };
 
-  if (editId) {
-    const a = getActivity(editId);
-    if (a) Object.assign(a, { name, description: desc, location: loc, organizer: org, capacity: cap, status, startTime: start, endTime: end, registrationDeadline: deadline });
-  } else {
-    state.activities.push({ id: uid(), name, description: desc, location: loc, organizer: org, capacity: cap, status, startTime: start, endTime: end, registrationDeadline: deadline });
-  }
-  save(); closeModal(); render(); toast(editId ? '活动已更新' : '活动已创建', 'success');
+  try {
+    let result;
+    if (editId) {
+      result = await api('/api/activity', 'POST', { action: 'update', id: editId, ...payload });
+    } else {
+      result = await api('/api/activity', 'POST', { action: 'create', ...payload });
+    }
+    if (!result || !result.ok) { toast((result && result.msg) || '保存失败', 'warning'); return; }
+    if (editId) {
+      const a = getActivity(editId);
+      if (a) Object.assign(a, payload);
+    } else {
+      state.activities.push({ id: result.id, ...payload });
+    }
+    closeModal(); render(); toast(editId ? '活动已更新' : '活动已创建', 'success');
+  } catch (e) { toast('无法连接服务器，请确认后端已启动', 'error'); }
 }
 function toIso(val) {
   if (!val) return new Date().toISOString();
   const d = new Date(val); return isNaN(d) ? new Date().toISOString() : d.toISOString();
 }
 
-function toggleActivity(id) {
+async function toggleActivity(id) {
   const a = getActivity(id);
   if (!a) return;
-  a.status = a.status === 'active' ? 'closed' : 'active';
-  save(); render(); toast(a.status === 'active' ? '活动已发布' : '活动已关闭', 'success');
+  const newStatus = a.status === 'active' ? 'closed' : 'active';
+  try {
+    const result = await api('/api/activity', 'POST', { action: 'update', id, status: newStatus });
+    if (!result || !result.ok) { toast((result && result.msg) || '操作失败', 'warning'); return; }
+    a.status = newStatus;
+    render(); toast(newStatus === 'active' ? '活动已发布' : '活动已关闭', 'success');
+  } catch (e) { toast('无法连接服务器，请确认后端已启动', 'error'); }
 }
 
-function delActivity(id) {
+async function delActivity(id) {
   if (!confirm('确定删除该活动？其报名与签到记录将一并删除。')) return;
-  state.activities = state.activities.filter(a => a.id !== id);
-  state.registrations = state.registrations.filter(r => r.activityId !== id);
-  state.checkIns = state.checkIns.filter(c => c.activityId !== id);
-  save(); render(); toast('活动已删除', 'success');
+  try {
+    const result = await api('/api/activity', 'POST', { action: 'delete', id });
+    if (!result || !result.ok) { toast((result && result.msg) || '删除失败', 'warning'); return; }
+    state.activities = state.activities.filter(a => a.id !== id);
+    state.registrations = state.registrations.filter(r => r.activityId !== id);
+    state.checkIns = state.checkIns.filter(c => c.activityId !== id);
+    render(); toast('活动已删除', 'success');
+  } catch (e) { toast('无法连接服务器，请确认后端已启动', 'error'); }
 }
 
-function updateRegStatus(regId, status) {
+async function updateRegStatus(regId, status) {
   const r = state.registrations.find(x => x.id === regId);
   if (!r) return;
-  r.status = status;
-  save(); render(); toast(`已${status === 'approved' ? '通过' : '取消'}该报名`, 'success');
+  try {
+    const result = await api('/api/register', 'POST', { action: 'audit', id: regId, status });
+    if (!result || !result.ok) { toast((result && result.msg) || '操作失败', 'warning'); return; }
+    r.status = status;
+    render(); toast(`已${status === 'approved' ? '通过' : '取消'}该报名`, 'success');
+  } catch (e) { toast('无法连接服务器，请确认后端已启动', 'error'); }
 }
 
-function doCheckIn(regId, activityId) {
+async function doCheckIn(regId, activityId) {
   const r = state.registrations.find(x => x.id === regId);
   if (!r) return;
   if (hasCheckedIn(activityId, r.studentId)) { toast('该学生已签到', 'warning'); return; }
-  state.checkIns.push({ id: uid(), activityId, registrationId: r.id, studentName: r.studentName, studentId: r.studentId, checkInTime: new Date().toISOString() });
-  save(); render(); toast(`已为 ${r.studentName} 完成签到`, 'success');
+  try {
+    const result = await api('/api/checkin', 'POST', { registrationId: regId, activityId, studentName: r.studentName, studentId: r.studentId });
+    if (!result || !result.ok) { toast((result && result.msg) || '签到失败', 'warning'); return; }
+    state.checkIns.push({ id: result.id, activityId, registrationId: r.id, studentName: r.studentName, studentId: r.studentId, checkInTime: new Date().toISOString() });
+    render(); toast(`已为 ${r.studentName} 完成签到`, 'success');
+  } catch (e) { toast('无法连接服务器，请确认后端已启动', 'error'); }
 }
 
 function exportCheckIn() {
@@ -929,7 +991,9 @@ function afterRender() {
   if (location.hash === '#/admin/statistics') setTimeout(renderCharts, 60);
 }
 
-// 历史 API 不用于 hash，手动渲染
-load();
-render();
-afterRender();
+// 先恢复会话；已登录再从后端 MySQL 拉取数据，最后渲染
+(async () => {
+  const logged = await restoreSession();
+  if (logged) await load();
+  render(); afterRender();
+})();

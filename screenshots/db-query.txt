@@ -1,0 +1,14 @@
+id	account	name	role	student_id	college
+1	admin	系统管理员	admin	NULL	NULL
+2	student	张小明	student	20240001	计算机学院
+id	name	organizer	start_time	capacity	status
+1	校园马拉松 · 春季赛	跑步爱好者协会	2026-12-08 08:00:00	200	active
+2	编程马拉松 Hackathon	ACM 算法协会	2026-12-10 09:00:00	120	active
+id	activity_id	student_name	student_id	status
+1	1	张小明	20240001	approved
+2	1	李华	20230012	approved
+3	1	王芳	20220034	approved
+4	1	赵强	20210056	pending
+5	2	陈静	20240078	approved
+6	2	刘洋	20240090	approved
+7	2	测试用户	TEST001	approved

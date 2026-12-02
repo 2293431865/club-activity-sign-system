@@ -87,3 +87,13 @@ sql/club_system.sql                    建库建表与初始数据脚本
 > 验证局限（如实说明）：该次仅覆盖前端登录页的静态渲染；后端 Servlet 接口、受保护接口与数据库落库尚未由搭档或教师独立验证，后端部署截图待补。
 >
 > 基线备注：搭档项目基于 Jakarta EE 9+ / Tomcat 11 / JDK 17+，与本项目课程基线 JavaEE8 / Tomcat 9 / `javax.*` 不兼容；本项目坚持 JavaEE8 / Tomcat 9 基线，不做包名迁移。
+
+## 九、本人对搭档项目的独立部署验证（实验六实测）
+> 2026-12-02 本机实测，证据见 `screenshots/partner/`。
+> - 源码：从搭档仓库 main 分支（提交 `35529ee`）以 ZIP 包只读获取，未修改对方源码，也未并入本仓库。
+> - 构建：JDK 21.0.11 + Maven（IDE 内置），`mvn clean package -DskipTests` → BUILD SUCCESS，产物 `campus-trade-admin.war`（约 28.6 MB）。
+> - 容器：Tomcat 10.1.55（替代搭档原环境 Tomcat 11.0.22，同为 Jakarta EE 系），HTTP 端口 8081（避让本项目 Tomcat 9 的 8080）。
+> - 数据库：本机 MySQL 8.0，库 `campus_trade`，root / 123456；`/health` 返回 `status=UP`、`database.ok=true`（MySQL 连接正常）。
+> - 访问：`http://localhost:8081/campus-trade-admin/` 登录页 HTTP 200；admin / 123456 登录返回 302；数据看板 HTTP 200，含真实统计数据。
+> - 证据：`screenshots/partner/partner-login.png`、`partner-dashboard.png`、`deploy-evidence.txt`（Maven 构建、Tomcat 部署启动与健康检查的命令日志摘录）。
+> - 边界：以上仅为本人对搭档项目的独立部署验证；本项目自身仍固定 JavaEE8 / Tomcat 9 / `javax.*` 基线，未引入 `jakarta.*` 或 Tomcat 10+。

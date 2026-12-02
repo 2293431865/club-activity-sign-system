@@ -77,7 +77,13 @@ sql/club_system.sql                    建库建表与初始数据脚本
 从零复现部署（环境前提、数据库初始化、启动命令、验证方式、常见故障排查）详见 [DEPLOY.md](./DEPLOY.md)。
 
 ## 八、配对部署验证
-> 实验七/八填写区：本项目已由搭档 **吉君豪** 在【待补充：操作系统 + JDK + Tomcat 9 + MySQL 版本】环境中独立部署成功。
-> - 搭档姓名：吉君豪；搭档仓库：https://github.com/ShiYuSu01/campus-trade-admin
-> - 搭档侧部署记录 / issue 链接：【待补充】
-> - 部署证据截图：【待补充】
+> 配对搭档：**吉君豪**；搭档仓库：https://github.com/ShiYuSu01/campus-trade-admin
+>
+> 搭档侧部署记录（摘自搭档仓库 `docs/08-配对部署验证.md`，提交 `04b6a36`）：
+> - 搭档在其本机（Windows 11 10.0.26200、JDK 25.0.4.1、Maven 3.9.16、Tomcat 11.0.22、MySQL 8.0.46）只读克隆本仓库，未修改本项目任何文件。
+> - 将前端静态资源部署到其 Tomcat 11 的 `webapps/club/`，访问 `http://localhost:8080/club/index.html` 返回 200，登录页正常渲染。
+> - 证据链接：https://github.com/ShiYuSu01/campus-trade-admin/blob/main/docs/08-配对部署验证.md
+>
+> 验证局限（如实说明）：该次仅覆盖前端登录页的静态渲染；后端 Servlet 接口、受保护接口与数据库落库尚未由搭档或教师独立验证，后端部署截图待补。
+>
+> 基线备注：搭档项目基于 Jakarta EE 9+ / Tomcat 11 / JDK 17+，与本项目课程基线 JavaEE8 / Tomcat 9 / `javax.*` 不兼容；本项目坚持 JavaEE8 / Tomcat 9 基线，不做包名迁移。

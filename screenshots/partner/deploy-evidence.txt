@@ -1,0 +1,51 @@
+校园二手交易平台后台管理系统（搭档项目）本机独立部署证据
+取证时间：2026-12-02 19:33（UTC+8）  执行人：莫川靖（本人本机）
+======================================================================
+【本机部署环境】
+OS: Windows 11 (64-bit)；JDK: Microsoft OpenJDK 21.0.11（编译目标 release=21）
+构建: IntelliJ IDEA 内置 Maven 3.9.x；依赖经阿里云 Maven 仓库下载
+容器: Apache Tomcat 10.1.55（替代搭档原环境 Tomcat 11.0.22；同为 Jakarta EE 系），HTTP 端口 8081（避让本机 Tomcat 9 的 8080）
+数据库: MySQL 8.0，库 campus_trade，账号 root/123456；首次启动由 DatabaseInitializer 检测并初始化
+访问地址: http://localhost:8081/campus-trade-admin/  管理员: admin / 123456
+======================================================================
+【Maven 构建关键输出】
+Downloaded from aliyun-public: https://maven.aliyun.com/repository/public/org/codehaus/plexus/plexus-utils/3.3.0/plexus-utils-3.3.0.jar (263 kB at 181 kB/s)
+Downloaded from aliyun-public: https://maven.aliyun.com/repository/public/com/google/code/findbugs/jsr305/1.3.9/jsr305-1.3.9.jar (33 kB at 22 kB/s)
+Downloaded from aliyun-public: https://maven.aliyun.com/repository/public/aopalliance/aopalliance/1.0/aopalliance-1.0.jar (4.5 kB at 2.9 kB/s)
+Downloaded from aliyun-public: https://maven.aliyun.com/repository/public/asm/asm/3.3.1/asm-3.3.1.jar (44 kB at 25 kB/s)
+Downloaded from aliyun-public: https://maven.aliyun.com/repository/public/javax/annotation/jsr250-api/1.0/jsr250-api-1.0.jar (5.8 kB at 3.2 kB/s)
+Downloaded from aliyun-public: https://maven.aliyun.com/repository/public/org/eclipse/sisu/org.eclipse.sisu.inject/0.0.0.M2a/org.eclipse.sisu.inject-0.0.0.M2a.jar (202 kB at 109 kB/s)
+Downloaded from aliyun-public: https://maven.aliyun.com/repository/public/org/sonatype/sisu/sisu-guice/3.1.0/sisu-guice-3.1.0-no_aop.jar (357 kB at 189 kB/s)
+Downloaded from aliyun-public: https://maven.aliyun.com/repository/public/com/google/guava/guava/10.0.1/guava-10.0.1.jar (1.5 MB at 609 kB/s)
+[INFO] Building war: D:\partner-deploy\ShiYuSu01-campus-trade-admin-35529ee\target\campus-trade-admin.war
+[INFO] BUILD SUCCESS
+[INFO] Total time:  01:03 min
+[INFO] Finished at: 2026-12-02T19:29:19+08:00
+======================================================================
+【Tomcat 部署与启动关键输出】
+02-Dec-2026 19:33:07.333 信息 [main] com.campus.trade.listener.AppContextListener.contextInitialized 校园二手交易平台后台启动成功。
+02-Dec-2026 19:33:07.400 信息 [main] org.apache.catalina.startup.HostConfig.deployWAR web应用程序存档文件[D:\partner-deploy\tomcat10\webapps\campus-trade-admin.war]的部署已在[6,373]ms内完成
+02-Dec-2026 19:33:07.401 信息 [main] org.apache.catalina.startup.HostConfig.deployDirectory 把web 应用程序部署到目录 [D:\partner-deploy\tomcat10\webapps\docs]
+02-Dec-2026 19:33:07.451 信息 [main] org.apache.catalina.startup.HostConfig.deployDirectory Web应用程序目录[D:\partner-deploy\tomcat10\webapps\docs]的部署已在[51]毫秒内完成
+02-Dec-2026 19:33:07.452 信息 [main] org.apache.catalina.startup.HostConfig.deployDirectory 把web 应用程序部署到目录 [D:\partner-deploy\tomcat10\webapps\examples]
+02-Dec-2026 19:33:08.267 信息 [main] org.apache.catalina.startup.HostConfig.deployDirectory Web应用程序目录[D:\partner-deploy\tomcat10\webapps\examples]的部署已在[815]毫秒内完成
+02-Dec-2026 19:33:08.267 信息 [main] org.apache.catalina.startup.HostConfig.deployDirectory 把web 应用程序部署到目录 [D:\partner-deploy\tomcat10\webapps\host-manager]
+02-Dec-2026 19:33:08.322 信息 [main] org.apache.catalina.startup.HostConfig.deployDirectory Web应用程序目录[D:\partner-deploy\tomcat10\webapps\host-manager]的部署已在[55]毫秒内完成
+02-Dec-2026 19:33:08.322 信息 [main] org.apache.catalina.startup.HostConfig.deployDirectory 把web 应用程序部署到目录 [D:\partner-deploy\tomcat10\webapps\manager]
+02-Dec-2026 19:33:08.381 信息 [main] org.apache.catalina.startup.HostConfig.deployDirectory Web应用程序目录[D:\partner-deploy\tomcat10\webapps\manager]的部署已在[58]毫秒内完成
+02-Dec-2026 19:33:08.381 信息 [main] org.apache.catalina.startup.HostConfig.deployDirectory 把web 应用程序部署到目录 [D:\partner-deploy\tomcat10\webapps\ROOT]
+02-Dec-2026 19:33:08.422 信息 [main] org.apache.catalina.startup.HostConfig.deployDirectory Web应用程序目录[D:\partner-deploy\tomcat10\webapps\ROOT]的部署已在[41]毫秒内完成
+02-Dec-2026 19:33:08.427 信息 [main] org.apache.coyote.AbstractProtocol.start 开始协议处理句柄["http-nio-8081"]
+02-Dec-2026 19:33:08.451 信息 [main] org.apache.catalina.startup.Catalina.start [7511]毫秒后服务器启动
+======================================================================
+【非 IDE 访问结果】
+GET /campus-trade-admin/            -> HTTP 200（登录页 JSP 渲染，len=4722）
+GET /campus-trade-admin/health      -> HTTP 200；响应：
+{"app":"campus-trade-admin","status":"UP","javaVersion":"21.0.11","serverInfo":"Apache Tomcat/10.1.55","contextPath":"/campus-trade-admin","database":{"ok":true,"message":"MySQL 连接正常"}}
+POST /campus-trade-admin/login      -> HTTP 302（账号 admin/123456 校验通过，签发 JSESSIONID）
+GET  /campus-trade-admin/admin/dashboard -> HTTP 200（数据看板 len=29873，含 6 注册用户 / 14 商品 / 7 订单 / 3 待审商品 / 2 待处理举报）
+======================================================================
+【说明与局限】
+1. 搭档原环境为 Tomcat 11.0.22 + JDK 25.0.4.1；本机未安装 Tomcat 11，改用 Tomcat 10.1.55 运行，Jakarta Servlet/JSP/JSTL 兼容，登录与看板链路实测通过。
+2. 容器日志中 “未知版本字符串 [6.1]，将使用默认版本” 为 web.xml 声明版本与 Tomcat 10.1 描述符版本的提示，非致命错误，不影响部署与访问。
+3. 本证据仅证明本人在本机独立构建、部署并访问了搭档项目；不代表本人项目已被搭档在其环境完成后端独立验证（见实验七）。

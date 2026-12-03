@@ -28,11 +28,16 @@ public class ActivityService {
 
     /** 新建活动：校验名称与时间逻辑 */
     public int create(Activity a) {
+        normalizeTime(a);
         validate(a);
         if (a.getCapacity() < 0) {
             throw new BizException("人数上限不能为负数");
         }
-        return activityDao.insert(a);
+        int id = activityDao.insert(a);
+        if (id <= 0) {
+            throw new BizException("活动保存失败：数据库未成功写入，请检查活动时间是否合法");
+        }
+        return id;
     }
 
     /** 更新活动：校验存在、名称与时间逻辑 */
@@ -41,6 +46,7 @@ public class ActivityService {
         if (exist == null) {
             throw new BizException("活动不存在");
         }
+        normalizeTime(a);
         validate(a);
         activityDao.update(a);
     }
@@ -60,5 +66,12 @@ public class ActivityService {
             throw new BizException("活动名称不能为空");
         }
         TimeUtil.validateActivityTime(a.getStartTime(), a.getEndTime(), a.getRegistrationDeadline());
+    }
+
+    /** 将活动三个时间字段统一规范为数据库 DATETIME 字符串（yyyy-MM-dd HH:mm:ss） */
+    private void normalizeTime(Activity a) {
+        a.setStartTime(TimeUtil.toDbDateTime(a.getStartTime()));
+        a.setEndTime(TimeUtil.toDbDateTime(a.getEndTime()));
+        a.setRegistrationDeadline(TimeUtil.toDbDateTime(a.getRegistrationDeadline()));
     }
 }

@@ -47,6 +47,17 @@ public final class TimeUtil {
         }
     }
 
+    /**
+     * 将前端 ISO8601（带 T/Z、UTC）时间规范化为 MySQL DATETIME 可接受的
+     * yyyy-MM-dd HH:mm:ss（按系统默认时区还原本地墙钟）；解析失败时保留原值。
+     */
+    public static String toDbDateTime(String text) {
+        Date d = parse(text);
+        if (d == null) return text;
+        SimpleDateFormat f = new SimpleDateFormat(PATTERN);
+        return f.format(d);
+    }
+
     /** 校验活动时间逻辑：开始 <= 结束，截止 <= 开始；不合法抛业务异常 */
     public static void validateActivityTime(String start, String end, String deadline) {
         Date s = parse(start);
